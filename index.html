@@ -145,6 +145,15 @@
 
     .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
+    .checklist-item { display:flex; align-items:center; gap:12px; padding:12px; border:0.5px solid var(--border); border-radius:var(--radius-md); cursor:pointer; transition:all 0.15s; user-select:none; }
+    .checklist-item:hover { background:var(--bg-secondary); }
+    .checklist-item.checked { border-color:var(--success-text); background:var(--success-bg); }
+    .checklist-item.checked .check-label { color:var(--success-text); }
+    .check-box { width:20px; height:20px; border:0.5px solid var(--border-md); border-radius:4px; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all 0.15s; }
+    .checklist-item.checked .check-box { background:var(--success-text); border-color:var(--success-text); color:#fff; }
+    .check-label { font-size:14px; color:var(--text); }
+    .check-sub { font-size:12px; color:var(--text-secondary); margin-top:2px; }
+
     @media (max-width: 600px) {
       .form-grid { grid-template-columns: 1fr; }
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
@@ -159,8 +168,39 @@
 
     <div class="tabs">
       <button class="tab active" onclick="switchTab('log', this)"><i class="ti ti-pencil"></i> Log trade</button>
+      <button class="tab" onclick="switchTab('checklist', this)"><i class="ti ti-checkbox"></i> Checklist</button>
       <button class="tab" onclick="switchTab('journal', this)"><i class="ti ti-list"></i> Journal</button>
       <button class="tab" onclick="switchTab('eod', this)"><i class="ti ti-chart-bar"></i> End of day</button>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div id="tab-checklist" class="section">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+          <div>
+            <p style="font-size:15px;font-weight:500;">Pre-trade checklist</p>
+            <p style="font-size:13px;color:var(--text-secondary);">Need 6/8 to get a green light</p>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:28px;font-weight:500;" id="score-num">0/8</div>
+            <div style="font-size:12px;color:var(--text-secondary);">criteria met</div>
+          </div>
+        </div>
+        <div id="checklist-items" style="display:flex;flex-direction:column;gap:10px;margin-bottom:1.25rem;"></div>
+        <div id="verdict-box" style="display:none;border-radius:var(--radius-md);padding:1rem;margin-bottom:1rem;text-align:center;">
+          <div id="verdict-icon" style="font-size:28px;margin-bottom:4px;"></div>
+          <div id="verdict-text" style="font-size:15px;font-weight:500;"></div>
+          <div id="verdict-sub" style="font-size:13px;margin-top:4px;"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="sendToLog()" id="checklist-log-btn" style="display:none;">
+            <i class="ti ti-pencil"></i> Log this trade
+          </button>
+          <button class="btn btn-secondary" onclick="resetChecklist()">
+            <i class="ti ti-refresh"></i> Reset
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- LOG TRADE -->
@@ -198,18 +238,20 @@
             <div class="concept-tags" id="concept-tags"></div>
             <select id="concept-select" onchange="addConcept(this.value)">
               <option value="">— add concept —</option>
-              <option>Order Block (OB)</option>
-              <option>Fair Value Gap (FVG)</option>
-              <option>Market Structure Shift (MSS)</option>
-              <option>Break of Structure (BOS)</option>
-              <option>Liquidity Sweep</option>
-              <option>Optimal Trade Entry (OTE)</option>
-              <option>Premium / Discount</option>
-              <option>Killzone entry</option>
-              <option>Displacement</option>
-              <option>Inducement</option>
-              <option>CISD</option>
-              <option>SMT Divergence</option>
+              <option>Bullish daily bias (HH + HL)</option>
+              <option>Bearish daily bias (LL + LH)</option>
+              <option>PDH sweep</option>
+              <option>PDL sweep</option>
+              <option>1H swing high identified</option>
+              <option>1H swing low identified</option>
+              <option>Bullish SFP (swept low, reversed up)</option>
+              <option>Bearish SFP (swept high, reversed down)</option>
+              <option>5M FVG entry (bullish)</option>
+              <option>5M FVG entry (bearish)</option>
+              <option>FVG candle confirmation</option>
+              <option>2R target hit</option>
+              <option>3R target hit</option>
+              <option>Choppy / no setup day</option>
             </select>
           </div>
           <div class="form-group full">
@@ -301,7 +343,7 @@
   </div>
 
   <script>
-    const ANTHROPIC_KEY = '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';
+    const ANTHROPIC_KEY = 'YOUR_API_KEY_HERE';
     let trades = JSON.parse(localStorage.getItem('ict_trades') || '[]');
     let selectedConcepts = [];
     let selectedEmotion = '';
@@ -386,21 +428,32 @@
       box.style.display = 'block';
       document.getElementById('feedback-content').innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
 
-      const prompt = `You are an ICT (Inner Circle Trader) trading coach analyzing a futures trade. Be direct, specific, and critical. Focus ONLY on ICT methodology.
+      const prompt = `You are a trading coach analyzing a NQ/ES futures trade based on JadeCaps' exact strategy. Be direct, specific, and critical.
+
+JadeCaps' strategy rules:
+1. Daily bias: HH + HL = bullish (longs only), LL + LH = bearish (shorts only), neutral = no trade
+2. Mark Previous Day High (PDH) and Previous Day Low (PDL) as key reference levels
+3. Identify hourly swing highs and lows
+4. Wait for a Swing Failure Pattern (SFP) on the 1H chart — price sweeps a swing high/low then reverses
+5. Session filter: 9:30 AM – 12:00 PM ET ONLY. No trades outside this window.
+6. Drop to 5M chart, find a Fair Value Gap (FVG) in the direction of the SFP reversal
+7. Wait for candle confirmation inside the FVG before entering — not just price touching the zone
+8. Stop loss goes below/above the SFP wick. Minimum 2R target, ideally 3R.
 
 Trade details:
 - Instrument: ${d.instrument} | Direction: ${d.direction}
 - Entry: ${d.entry} | Exit: ${d.exit} | Stop Loss: ${d.sl || 'not set'}
 - Contracts: ${d.contracts} | P&L: ${pnl} pts | R:R: ${rr}
-- ICT concepts used: ${d.concepts.join(', ') || 'none specified'}
+- Concepts/steps used: ${d.concepts.join(', ') || 'none specified'}
 - Emotional state: ${d.emotion || 'not specified'} | Confidence: ${d.confidence}/10
 - Notes: ${d.notes || 'none'}
 
 Provide feedback in this exact format:
-1. SETUP VALIDITY (2-3 sentences): Was this a valid ICT setup? What confluence was present or missing?
-2. EXECUTION (2-3 sentences): Was entry/exit/stop placement correct per ICT rules?
-3. WHAT TO FIX (2-3 sentences): The single most important thing to improve.
-4. PATTERN FLAG (1 sentence): Any psychological or behavioral pattern to watch.
+1. BIAS & SESSION (1-2 sentences): Was the daily bias clear and was this taken in the correct session window?
+2. SFP VALIDITY (2 sentences): Was the SFP setup valid on the 1H? Was the swing point clean?
+3. FVG ENTRY (2 sentences): Was the 5M FVG entry correct? Did price confirm inside the FVG before entry?
+4. RISK EXECUTION (1-2 sentences): Was stop placement and R:R correct per JadeCaps' rules?
+5. WHAT TO FIX (1-2 sentences): The single most important thing to improve on the next trade.
 
 Be brutally honest. No fluff.`;
 
@@ -490,7 +543,14 @@ Be brutally honest. No fluff.`;
         ? todayTrades.map(t => `${t.instrument} ${t.direction}: entry ${t.entry}, exit ${t.exit}, P&L ${t.pnl}pts, concepts: ${t.concepts.join(', ')}, emotion: ${t.emotion}`).join('\n')
         : 'No trades logged today.';
 
-      const prompt = `You are an ICT trading coach giving an end of day review. Be direct and specific. Focus only on ICT methodology and trading psychology.
+      const prompt = `You are a trading coach reviewing a day of trading based on JadeCaps' strategy. Be direct and specific.
+
+JadeCaps' strategy rules:
+- Daily bias: HH + HL = bullish (longs only), LL + LH = bearish (shorts only)
+- Session: 9:30 AM – 12:00 PM ET only
+- Setup: 1H Swing Failure Pattern (SFP) → drop to 5M → find FVG → wait for candle confirmation → enter
+- Stop: below/above SFP wick. Targets: 2R minimum, 3R ideal
+- PDH/PDL are key reference levels
 
 Today's trades:
 ${tradesSummary}
@@ -501,10 +561,11 @@ Trader's self-assessment:
 - Tomorrow's focus: ${tomorrow || 'not provided'}
 
 Provide a concise end of day review:
-1. PATTERN ANALYSIS (2-3 sentences): What patterns do you see across today's trades?
-2. BLIND SPOTS (2-3 sentences): What is the trader NOT seeing that they should be?
-3. TOMORROW'S PRIORITY (1-2 sentences): The single most important thing to focus on.
-4. ICT CONCEPT TO REVIEW (1 sentence): Which specific concept needs more study based on today?
+1. STRATEGY ADHERENCE (2 sentences): Did today's trades follow JadeCaps' rules — correct session, valid SFP, FVG entry?
+2. BIAS QUALITY (1-2 sentences): Was the daily bias read correctly? Did trade direction match?
+3. BLIND SPOTS (2 sentences): What is the trader missing or rationalizing that they shouldn't be?
+4. TOMORROW'S PRIORITY (1 sentence): The single most important thing to focus on.
+5. STEP TO REVIEW (1 sentence): Which specific step of JadeCaps' process needs more work?
 
 Be direct. No fluff.`;
 
@@ -522,6 +583,117 @@ Be direct. No fluff.`;
       }
       btn.disabled = false;
     }
+
+    // CHECKLIST
+    const CHECKLIST = [
+      { id: 'session', label: 'NY equity session active', sub: '9:30 AM – 12:00 PM ET only — no trades outside this window' },
+      { id: 'bias', label: 'Daily bias is clear', sub: 'HH + HL = bullish bias, LL + LH = bearish bias. Neutral = no trade' },
+      { id: 'bias_match', label: 'Trade direction matches daily bias', sub: 'Only take longs on bullish days, shorts on bearish days' },
+      { id: 'pdhl', label: 'PDH / PDL marked on chart', sub: 'Previous day high and low are plotted as reference levels' },
+      { id: 'swing', label: 'Hourly swing high/low identified', sub: 'Clear 1H swing point in the direction of your trade' },
+      { id: 'sfp', label: 'Swing Failure Pattern (SFP) confirmed on 1H', sub: 'Price swept the swing high/low then reversed — label fired on indicator' },
+      { id: 'fvg', label: 'Fair Value Gap (FVG) identified on 5M', sub: 'Dropped to 5M chart, valid FVG present in direction of SFP reversal' },
+      { id: 'risk', label: 'Stop and targets defined', sub: 'Stop below/above SFP wick, minimum 2R target set before entry' }
+    ];
+
+    let checklistState = {};
+
+    function initChecklist() {
+      CHECKLIST.forEach(item => { checklistState[item.id] = false; });
+      const container = document.getElementById('checklist-items');
+      container.innerHTML = CHECKLIST.map(item => `
+        <div class="checklist-item" id="ci-${item.id}" onclick="toggleCheck('${item.id}')">
+          <div class="check-box" id="cb-${item.id}"><i class="ti ti-check" style="font-size:13px;display:none;" id="ck-${item.id}"></i></div>
+          <div>
+            <div class="check-label">${item.label}</div>
+            <div class="check-sub">${item.sub}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    function toggleCheck(id) {
+      checklistState[id] = !checklistState[id];
+      const item = document.getElementById('ci-' + id);
+      const icon = document.getElementById('ck-' + id);
+      if (checklistState[id]) {
+        item.classList.add('checked');
+        icon.style.display = 'block';
+      } else {
+        item.classList.remove('checked');
+        icon.style.display = 'none';
+      }
+      updateVerdict();
+    }
+
+    function updateVerdict() {
+      const score = Object.values(checklistState).filter(Boolean).length;
+      const total = CHECKLIST.length;
+      document.getElementById('score-num').textContent = score + '/' + total;
+      const box = document.getElementById('verdict-box');
+      const icon = document.getElementById('verdict-icon');
+      const text = document.getElementById('verdict-text');
+      const sub = document.getElementById('verdict-sub');
+      const logBtn = document.getElementById('checklist-log-btn');
+      box.style.display = 'block';
+      if (score >= 6) {
+        box.style.background = 'var(--success-bg)';
+        box.style.border = '0.5px solid var(--success-text)';
+        icon.textContent = '✓';
+        icon.style.color = 'var(--success-text)';
+        text.style.color = 'var(--success-text)';
+        text.textContent = 'Green light — valid setup';
+        sub.style.color = 'var(--success-text)';
+        sub.textContent = score + ' of 8 criteria met. Proceed with discipline.';
+        logBtn.style.display = 'inline-flex';
+      } else if (score >= 4) {
+        box.style.background = 'var(--warning-bg)';
+        box.style.border = '0.5px solid var(--warning-text)';
+        icon.textContent = '⚠';
+        icon.style.color = 'var(--warning-text)';
+        text.style.color = 'var(--warning-text)';
+        text.textContent = 'Marginal setup — stand aside';
+        sub.style.color = 'var(--warning-text)';
+        sub.textContent = score + ' of 8 criteria met. Wait for better confluence.';
+        logBtn.style.display = 'none';
+      } else {
+        box.style.background = 'var(--danger-bg)';
+        box.style.border = '0.5px solid var(--danger-text)';
+        icon.textContent = '✕';
+        icon.style.color = 'var(--danger-text)';
+        text.style.color = 'var(--danger-text)';
+        text.textContent = 'Red light — do not trade';
+        sub.style.color = 'var(--danger-text)';
+        sub.textContent = score + ' of 8 criteria met. This is not an ICT setup.';
+        logBtn.style.display = 'none';
+      }
+    }
+
+    function resetChecklist() {
+      CHECKLIST.forEach(item => { checklistState[item.id] = false; });
+      document.querySelectorAll('.checklist-item').forEach(el => el.classList.remove('checked'));
+      document.querySelectorAll('[id^="ck-"]').forEach(el => el.style.display = 'none');
+      document.getElementById('score-num').textContent = '0/8';
+      document.getElementById('verdict-box').style.display = 'none';
+      document.getElementById('checklist-log-btn').style.display = 'none';
+    }
+
+    function sendToLog() {
+      const metCriteria = CHECKLIST.filter(item => checklistState[item.id]).map(item => item.label);
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelector('[onclick="switchTab(\'log\', this)"]').classList.add('active');
+      document.getElementById('tab-log').classList.add('active');
+      metCriteria.forEach(label => {
+        const match = CHECKLIST.find(c => c.label === label);
+        if (match && !selectedConcepts.includes(match.label)) {
+          selectedConcepts.push(match.label);
+        }
+      });
+      renderConceptTags();
+      document.getElementById('notes').value = 'Checklist passed (' + metCriteria.length + '/8): ' + metCriteria.join(', ');
+    }
+
+    initChecklist();
   </script>
 </body>
 </html>

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICT Trade Journal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f7f7f5;
+      --bg-tertiary: #f0efeb;
+      --text: #1a1a1a;
+      --text-secondary: #6b6b6b;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.2);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --success-bg: #eaf3de;
+      --success-text: #3b6d11;
+      --danger-bg: #fcebeb;
+      --danger-text: #a32d2d;
+      --warning-bg: #faeeda;
+      --warning-text: #854f0b;
+      --info-bg: #e6f1fb;
+      --info-text: #185fa5;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a;
+        --bg-secondary: #242424;
+        --bg-tertiary: #2e2e2e;
+        --text: #f0efeb;
+        --text-secondary: #9a9a9a;
+        --border: rgba(255,255,255,0.1);
+        --border-md: rgba(255,255,255,0.2);
+        --success-bg: #173404;
+        --success-text: #c0dd97;
+        --danger-bg: #501313;
+        --danger-text: #f09595;
+        --warning-bg: #412402;
+        --warning-text: #fac775;
+        --info-bg: #042c53;
+        --info-text: #85b7eb;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 780px; margin: 0 auto; }
+
+    h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: var(--text-secondary); margin-bottom: 1.5rem; }
+
+    .tabs { display: flex; gap: 8px; border-bottom: 0.5px solid var(--border); margin-bottom: 1.5rem; }
+    .tab { padding: 10px 18px; font-size: 14px; cursor: pointer; border: none; background: none; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; font-family: inherit; }
+    .tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 8px 12px;
+      border: 0.5px solid var(--border-md);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      color: var(--text);
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--text); }
+    textarea { resize: vertical; min-height: 80px; }
+
+    .btn { padding: 10px 20px; border-radius: var(--radius-md); font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--text); color: var(--bg); border: none; font-weight: 500; }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-secondary { background: transparent; color: var(--text); border: 0.5px solid var(--border-md); }
+    .btn-secondary:hover { background: var(--bg-secondary); }
+
+    .badge { font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 500; }
+    .badge-win { background: var(--success-bg); color: var(--success-text); }
+    .badge-loss { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-be { background: var(--warning-bg); color: var(--warning-text); }
+    .badge-concept { background: var(--bg-secondary); color: var(--text-secondary); border: 0.5px solid var(--border); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .stat-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1rem; }
+    .stat-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+    .stat-value { font-size: 22px; font-weight: 500; }
+
+    .ai-box { background: var(--bg-secondary); border-radius: var(--radius-lg); padding: 1.25rem; margin-top: 1rem; border: 0.5px solid var(--border); }
+    .ai-box h3 { font-size: 14px; font-weight: 500; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .ai-content { font-size: 14px; color: var(--text-secondary); line-height: 1.7; }
+
+    .emotion-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .emotion-btn { padding: 8px; border: 0.5px solid var(--border); border-radius: var(--radius-md); background: transparent; cursor: pointer; font-size: 13px; color: var(--text-secondary); transition: all 0.15s; font-family: inherit; }
+    .emotion-btn.selected { background: var(--bg-secondary); color: var(--text); border-color: var(--border-md); font-weight: 500; }
+
+    .upload-area { border: 0.5px dashed var(--border-md); border-radius: var(--radius-md); padding: 1.5rem; text-align: center; cursor: pointer; color: var(--text-secondary); font-size: 13px; transition: all 0.15s; }
+    .upload-area:hover { background: var(--bg-secondary); }
+    .thumb-preview { max-width: 100%; max-height: 140px; border-radius: var(--radius-md); margin-top: 10px; object-fit: cover; display: none; }
+
+    .confidence-row { display: flex; align-items: center; gap: 12px; }
+    .confidence-row input[type=range] { flex: 1; }
+
+    .concept-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; min-height: 24px; }
+
+    .trade-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 10px; }
+    .trade-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .trade-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pnl-pos { color: var(--success-text); font-size: 18px; font-weight: 500; }
+    .pnl-neg { color: var(--danger-text); font-size: 18px; font-weight: 500; }
+    .pnl-be { font-size: 18px; font-weight: 500; }
+
+    .empty { text-align: center; padding: 3rem 1rem; color: var(--text-secondary); font-size: 14px; }
+
+    .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+    .loading-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--text-secondary); animation: dot 1.2s infinite; }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dot { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+    details summary { font-size: 12px; color: var(--text-secondary); cursor: pointer; margin-top: 8px; }
+    details p { font-size: 13px; color: var(--text-secondary); margin-top: 6px; line-height: 1.6; }
+
+    .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .emotion-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ICT Trade Journal</h1>
+    <p class="subtitle">ES · NQ · MES — Futures paper trading</p>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('log', this)"><i class="ti ti-pencil"></i> Log trade</button>
+      <button class="tab" onclick="switchTab('journal', this)"><i class="ti ti-list"></i> Journal</button>
+      <button class="tab" onclick="switchTab('eod', this)"><i class="ti ti-chart-bar"></i> End of day</button>
+    </div>
+
+    <!-- LOG TRADE -->
+    <div id="tab-log" class="section active">
+      <div class="card">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Instrument</label>
+            <select id="instrument">
+              <option>NQ</option><option>ES</option><option>MES</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Direction</label>
+            <select id="direction"><option>Long</option><option>Short</option></select>
+          </div>
+          <div class="form-group">
+            <label>Entry price</label>
+            <input type="number" id="entry" placeholder="e.g. 21450.25" step="0.25" />
+          </div>
+          <div class="form-group">
+            <label>Exit price</label>
+            <input type="number" id="exit" placeholder="e.g. 21500.00" step="0.25" />
+          </div>
+          <div class="form-group">
+            <label>Stop loss</label>
+            <input type="number" id="sl" placeholder="e.g. 21420.00" step="0.25" />
+          </div>
+          <div class="form-group">
+            <label>Contracts</label>
+            <input type="number" id="contracts" value="1" min="1" />
+          </div>
+          <div class="form-group full">
+            <label>ICT concepts used</label>
+            <div class="concept-tags" id="concept-tags"></div>
+            <select id="concept-select" onchange="addConcept(this.value)">
+              <option value="">— add concept —</option>
+              <option>Order Block (OB)</option>
+              <option>Fair Value Gap (FVG)</option>
+              <option>Market Structure Shift (MSS)</option>
+              <option>Break of Structure (BOS)</option>
+              <option>Liquidity Sweep</option>
+              <option>Optimal Trade Entry (OTE)</option>
+              <option>Premium / Discount</option>
+              <option>Killzone entry</option>
+              <option>Displacement</option>
+              <option>Inducement</option>
+              <option>CISD</option>
+              <option>SMT Divergence</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Chart screenshot (optional)</label>
+            <div class="upload-area" onclick="document.getElementById('chart-upload').click()">
+              <input type="file" id="chart-upload" accept="image/*" style="display:none;" onchange="handleImage(event)" />
+              <i class="ti ti-upload" style="font-size:20px;display:block;margin-bottom:6px;"></i>
+              Click to upload chart screenshot
+              <img id="thumb" class="thumb-preview" />
+            </div>
+          </div>
+          <div class="form-group full">
+            <label>Emotional state</label>
+            <div class="emotion-grid">
+              <button class="emotion-btn" onclick="selectEmotion(this,'Calm & focused')">Calm & focused</button>
+              <button class="emotion-btn" onclick="selectEmotion(this,'Confident')">Confident</button>
+              <button class="emotion-btn" onclick="selectEmotion(this,'Hesitant')">Hesitant</button>
+              <button class="emotion-btn" onclick="selectEmotion(this,'FOMO')">FOMO</button>
+              <button class="emotion-btn" onclick="selectEmotion(this,'Revenge trading')">Revenge trading</button>
+              <button class="emotion-btn" onclick="selectEmotion(this,'Overconfident')">Overconfident</button>
+              <button class="emotion-btn" onclick="selectEmotion(this,'Anxious')">Anxious</button>
+              <button class="emotion-btn" onclick="selectEmotion(this,'Disciplined')">Disciplined</button>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label>Confidence level</label>
+            <div class="confidence-row">
+              <input type="range" min="1" max="10" value="5" id="confidence" oninput="document.getElementById('conf-val').textContent=this.value" />
+              <span id="conf-val" style="font-size:14px;font-weight:500;min-width:24px;">5</span>
+              <span style="font-size:13px;color:var(--text-secondary);">/ 10</span>
+            </div>
+          </div>
+          <div class="form-group full">
+            <label>Trade notes</label>
+            <textarea id="notes" placeholder="Describe your setup — what confluence did you see? Why did you take this trade?"></textarea>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="submitTrade()" id="submit-btn">
+            <i class="ti ti-robot"></i> Get AI feedback
+          </button>
+          <button class="btn btn-secondary" onclick="saveTrade()">Save without feedback</button>
+        </div>
+      </div>
+
+      <div id="feedback-box" class="ai-box" style="display:none;">
+        <h3><i class="ti ti-robot"></i> ICT feedback</h3>
+        <div class="ai-content" id="feedback-content"></div>
+      </div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div id="tab-journal" class="section">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total trades</div><div class="stat-value" id="stat-total">0</div></div>
+        <div class="stat-card"><div class="stat-label">Win rate</div><div class="stat-value" id="stat-wr">—</div></div>
+        <div class="stat-card"><div class="stat-label">Avg R:R</div><div class="stat-value" id="stat-rr">—</div></div>
+        <div class="stat-card"><div class="stat-label">P&L (pts)</div><div class="stat-value" id="stat-pnl">0</div></div>
+      </div>
+      <div id="trade-list">
+        <div class="empty"><i class="ti ti-notebook" style="font-size:32px;display:block;margin-bottom:8px;"></i>No trades logged yet</div>
+      </div>
+    </div>
+
+    <!-- END OF DAY -->
+    <div id="tab-eod" class="section">
+      <div class="card">
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label>What went well today?</label>
+          <textarea id="eod-well" placeholder="e.g. Waited for confirmation before entering, respected my stop..."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label>What went wrong?</label>
+          <textarea id="eod-wrong" placeholder="e.g. Entered before MSS confirmed, moved stop too early..."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label>Tomorrow's focus</label>
+          <textarea id="eod-tomorrow" placeholder="e.g. Only trade killzone setups, no revenge trades..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="getEODFeedback()" id="eod-btn">
+          <i class="ti ti-chart-bar"></i> Get AI end of day review
+        </button>
+      </div>
+      <div id="eod-feedback" class="ai-box" style="display:none;">
+        <h3><i class="ti ti-robot"></i> End of day analysis</h3>
+        <div class="ai-content" id="eod-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ANTHROPIC_KEY = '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';
+    let trades = JSON.parse(localStorage.getItem('ict_trades') || '[]');
+    let selectedConcepts = [];
+    let selectedEmotion = '';
+    let chartImageBase64 = '';
+
+    function switchTab(name, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+      if (name === 'journal') renderJournal();
+    }
+
+    function addConcept(val) {
+      if (!val || selectedConcepts.includes(val)) return;
+      selectedConcepts.push(val);
+      renderConceptTags();
+      document.getElementById('concept-select').value = '';
+    }
+
+    function renderConceptTags() {
+      document.getElementById('concept-tags').innerHTML = selectedConcepts.map((c, i) =>
+        `<span class="badge badge-concept" style="cursor:pointer;" onclick="removeConcept(${i})">${c} ×</span>`
+      ).join('');
+    }
+
+    function removeConcept(i) { selectedConcepts.splice(i, 1); renderConceptTags(); }
+
+    function selectEmotion(btn, val) {
+      document.querySelectorAll('.emotion-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedEmotion = val;
+    }
+
+    function handleImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        chartImageBase64 = ev.target.result;
+        const thumb = document.getElementById('thumb');
+        thumb.src = chartImageBase64;
+        thumb.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function calcPnL(entry, exit, direction, contracts, instrument) {
+      const diff = direction === 'Long' ? exit - entry : entry - exit;
+      const tickValue = instrument === 'MES' ? 1.25 : instrument === 'ES' ? 12.50 : 5.00;
+      const ticks = diff / 0.25;
+      return parseFloat((ticks * tickValue * contracts).toFixed(2));
+    }
+
+    function getTradeData() {
+      return {
+        instrument: document.getElementById('instrument').value,
+        direction: document.getElementById('direction').value,
+        entry: parseFloat(document.getElementById('entry').value),
+        exit: parseFloat(document.getElementById('exit').value),
+        sl: parseFloat(document.getElementById('sl').value) || null,
+        contracts: parseInt(document.getElementById('contracts').value) || 1,
+        notes: document.getElementById('notes').value,
+        confidence: document.getElementById('confidence').value,
+        concepts: [...selectedConcepts],
+        emotion: selectedEmotion,
+        image: chartImageBase64,
+        date: new Date().toLocaleDateString()
+      };
+    }
+
+    async function submitTrade() {
+      const d = getTradeData();
+      if (!d.entry || !d.exit) { alert('Enter entry and exit prices.'); return; }
+      const pnl = calcPnL(d.entry, d.exit, d.direction, d.contracts, d.instrument);
+      const rr = d.sl ? Math.abs((d.exit - d.entry) / (d.entry - d.sl)).toFixed(2) : 'N/A';
+      const trade = { ...d, id: Date.now(), pnl, rr };
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      const box = document.getElementById('feedback-box');
+      box.style.display = 'block';
+      document.getElementById('feedback-content').innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+
+      const prompt = `You are an ICT (Inner Circle Trader) trading coach analyzing a futures trade. Be direct, specific, and critical. Focus ONLY on ICT methodology.
+
+Trade details:
+- Instrument: ${d.instrument} | Direction: ${d.direction}
+- Entry: ${d.entry} | Exit: ${d.exit} | Stop Loss: ${d.sl || 'not set'}
+- Contracts: ${d.contracts} | P&L: ${pnl} pts | R:R: ${rr}
+- ICT concepts used: ${d.concepts.join(', ') || 'none specified'}
+- Emotional state: ${d.emotion || 'not specified'} | Confidence: ${d.confidence}/10
+- Notes: ${d.notes || 'none'}
+
+Provide feedback in this exact format:
+1. SETUP VALIDITY (2-3 sentences): Was this a valid ICT setup? What confluence was present or missing?
+2. EXECUTION (2-3 sentences): Was entry/exit/stop placement correct per ICT rules?
+3. WHAT TO FIX (2-3 sentences): The single most important thing to improve.
+4. PATTERN FLAG (1 sentence): Any psychological or behavioral pattern to watch.
+
+Be brutally honest. No fluff.`;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+        });
+        const data = await res.json();
+        const text = data.content.map(b => b.text || '').join('');
+        document.getElementById('feedback-content').innerHTML = text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        trade.feedback = text;
+      } catch (e) {
+        document.getElementById('feedback-content').innerHTML = '<span style="color:var(--danger-text)">Could not reach AI. Trade saved without feedback.</span>';
+      }
+
+      trades.unshift(trade);
+      localStorage.setItem('ict_trades', JSON.stringify(trades));
+      btn.disabled = false;
+    }
+
+    function saveTrade() {
+      const d = getTradeData();
+      if (!d.entry || !d.exit) { alert('Enter entry and exit prices.'); return; }
+      const pnl = calcPnL(d.entry, d.exit, d.direction, d.contracts, d.instrument);
+      const rr = d.sl ? Math.abs((d.exit - d.entry) / (d.entry - d.sl)).toFixed(2) : 'N/A';
+      trades.unshift({ ...d, id: Date.now(), pnl, rr });
+      localStorage.setItem('ict_trades', JSON.stringify(trades));
+      alert('Trade saved.');
+    }
+
+    function renderJournal() {
+      const list = document.getElementById('trade-list');
+      if (!trades.length) {
+        list.innerHTML = '<div class="empty"><i class="ti ti-notebook" style="font-size:32px;display:block;margin-bottom:8px;"></i>No trades logged yet</div>';
+        updateStats(); return;
+      }
+      list.innerHTML = trades.map(t => {
+        const isWin = t.pnl > 0, isBE = t.pnl === 0;
+        const badgeClass = isWin ? 'badge-win' : isBE ? 'badge-be' : 'badge-loss';
+        const pnlClass = isWin ? 'pnl-pos' : isBE ? 'pnl-be' : 'pnl-neg';
+        const concepts = t.concepts.map(c => `<span class="badge badge-concept">${c}</span>`).join('');
+        return `<div class="trade-card">
+          <div class="trade-header">
+            <div class="trade-meta">
+              <strong style="font-size:14px;">${t.instrument}</strong>
+              <span class="badge ${badgeClass}">${isWin ? 'Win' : isBE ? 'BE' : 'Loss'}</span>
+              <span style="font-size:12px;color:var(--text-secondary);">${t.direction} · ${t.date}</span>
+              ${concepts}
+            </div>
+            <span class="${pnlClass}">${t.pnl > 0 ? '+' : ''}${t.pnl} pts</span>
+          </div>
+          ${t.notes ? `<p style="font-size:13px;color:var(--text-secondary);margin-top:6px;">${t.notes}</p>` : ''}
+          ${t.feedback ? `<details><summary>AI feedback</summary><p>${t.feedback.replace(/\n/g,'<br>')}</p></details>` : ''}
+        </div>`;
+      }).join('');
+      updateStats();
+    }
+
+    function updateStats() {
+      const total = trades.length;
+      const wins = trades.filter(t => t.pnl > 0).length;
+      const wr = total ? Math.round((wins / total) * 100) + '%' : '—';
+      const validRR = trades.filter(t => t.rr !== 'N/A').map(t => parseFloat(t.rr));
+      const avgRR = validRR.length ? (validRR.reduce((a, b) => a + b, 0) / validRR.length).toFixed(2) : '—';
+      const totalPnl = trades.reduce((a, t) => a + t.pnl, 0).toFixed(2);
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-wr').textContent = wr;
+      document.getElementById('stat-rr').textContent = avgRR;
+      document.getElementById('stat-pnl').textContent = (parseFloat(totalPnl) > 0 ? '+' : '') + totalPnl;
+    }
+
+    async function getEODFeedback() {
+      const well = document.getElementById('eod-well').value;
+      const wrong = document.getElementById('eod-wrong').value;
+      const tomorrow = document.getElementById('eod-tomorrow').value;
+      if (!well && !wrong) { alert('Fill in at least one field.'); return; }
+
+      const todayTrades = trades.filter(t => t.date === new Date().toLocaleDateString());
+      const btn = document.getElementById('eod-btn');
+      btn.disabled = true;
+      document.getElementById('eod-feedback').style.display = 'block';
+      document.getElementById('eod-content').innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+
+      const tradesSummary = todayTrades.length
+        ? todayTrades.map(t => `${t.instrument} ${t.direction}: entry ${t.entry}, exit ${t.exit}, P&L ${t.pnl}pts, concepts: ${t.concepts.join(', ')}, emotion: ${t.emotion}`).join('\n')
+        : 'No trades logged today.';
+
+      const prompt = `You are an ICT trading coach giving an end of day review. Be direct and specific. Focus only on ICT methodology and trading psychology.
+
+Today's trades:
+${tradesSummary}
+
+Trader's self-assessment:
+- What went well: ${well || 'not provided'}
+- What went wrong: ${wrong || 'not provided'}
+- Tomorrow's focus: ${tomorrow || 'not provided'}
+
+Provide a concise end of day review:
+1. PATTERN ANALYSIS (2-3 sentences): What patterns do you see across today's trades?
+2. BLIND SPOTS (2-3 sentences): What is the trader NOT seeing that they should be?
+3. TOMORROW'S PRIORITY (1-2 sentences): The single most important thing to focus on.
+4. ICT CONCEPT TO REVIEW (1 sentence): Which specific concept needs more study based on today?
+
+Be direct. No fluff.`;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+        });
+        const data = await res.json();
+        const text = data.content.map(b => b.text || '').join('');
+        document.getElementById('eod-content').innerHTML = text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+      } catch (e) {
+        document.getElementById('eod-content').innerHTML = '<span style="color:var(--danger-text)">Could not reach AI.</span>';
+      }
+      btn.disabled = false;
+    }
+  </script>
+</body>
+</html>
